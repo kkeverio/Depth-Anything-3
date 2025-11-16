@@ -34,6 +34,7 @@ from depth_anything_3.services.input_handlers import (
     parse_export_feat,
 )
 from depth_anything_3.utils.constants import DEFAULT_EXPORT_DIR, DEFAULT_GALLERY_DIR, DEFAULT_GRADIO_DIR, DEFAULT_MODEL
+from depth_anything_3.slam import DepthAnythingSLAM, TrajectoryViewer
 
 os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
@@ -736,6 +737,35 @@ def gallery(
     except Exception as e:
         typer.echo(f"Failed to launch Gallery server: {e}")
         raise typer.Exit(1)
+
+
+@app.command()
+def slam(
+    input_path: str = typer.Argument(..., help="Directory of RGB frames or a video file"),
+    model_dir: str = typer.Option(DEFAULT_MODEL, help="Depth Anything 3 model"),
+    output_dir: str = typer.Option("slam_output", help="Directory to store poses and figures"),
+    device: str = typer.Option("cuda", help="Device for inference"),
+    process_res: int = typer.Option(504, help="Image resolution for depth inference"),
+    show_viewer: bool = typer.Option(False, help="Launch Open3D viewer after processing"),
+):
+    """Run depth-based SLAM and export poses, viewer snapshots, and trajectory PDF."""
+
+    typer.echo("Running Depth Anything 3 SLAM pipeline...")
+    typer.echo(f"Input path: {input_path}")
+    typer.echo(f"Output directory: {output_dir}")
+    typer.echo(f"Model: {model_dir}")
+
+    slam_runner = DepthAnythingSLAM(model_dir=model_dir, device=device)
+    result = slam_runner.run(input_path=input_path, output_dir=output_dir, process_res=process_res)
+
+    typer.echo(f"Poses saved to {result.output_dir / 'poses.npy'}")
+    typer.echo(f"JSON summary saved to {result.output_dir / 'poses.json'}")
+    typer.echo(f"Viewer snapshot saved to {result.output_dir / 'trajectory.png'}")
+    typer.echo(f"Trajectory PDF saved to {result.output_dir / 'trajectory.pdf'}")
+
+    if show_viewer:
+        viewer = TrajectoryViewer(result.poses)
+        viewer.show()
 
 
 if __name__ == "__main__":
