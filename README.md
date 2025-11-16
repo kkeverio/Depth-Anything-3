@@ -113,6 +113,38 @@ print(prediction.extrinsics.shape)
 print(prediction.intrinsics.shape)
 ```
 
+### 🤖 Depth-Aware SLAM
+
+Run a lightweight SLAM pipeline that leverages DA3 depth, produces pose parameters, a viewer snapshot, and a PDF trajectory.
+
+```bash
+# Image directory input
+da3 slam assets/examples/SOH \
+    --model-dir ${MODEL_DIR} \
+    --output-dir workspace/slam_demo \
+    --device cuda
+
+# Directly consume a video file
+da3 slam assets/examples/robot_unitree.mp4 \
+    --model-dir ${MODEL_DIR} \
+    --output-dir workspace/slam_robot \
+    --device cuda
+```
+
+The command exports `poses.npy`, a readable `poses.json`, a PNG preview for the built-in viewer, and a publication-ready `trajectory.pdf`. When a video file is provided, the frames used for inference are stored under `output_dir/frames` for easy inspection.
+
+You can also use the Python API directly:
+
+```python
+from depth_anything_3.slam import DepthAnythingSLAM, TrajectoryViewer
+
+slam = DepthAnythingSLAM(model_dir="depth-anything/DA3NESTED-GIANT-LARGE", device="cuda")
+result = slam.run(input_path="assets/examples/SOH", output_dir="workspace/slam_demo")
+
+viewer = TrajectoryViewer(result.poses)
+viewer.show()  # Launch Open3D viewer
+```
+
 ```bash
 
 export MODEL_DIR=depth-anything/DA3NESTED-GIANT-LARGE
